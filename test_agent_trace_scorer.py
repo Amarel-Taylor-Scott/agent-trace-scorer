@@ -1,0 +1,306 @@
+"""
+Test suite for agent_trace_scorer.
+
+Tests use plain assert and unittest to cover core behavior.
+Suites must pass under both pytest and unittest discover.
+"""
+
+import json
+import os
+import tempfile
+import unittest
+
+from agent_trace_scorer import (
+    evaluate_trace,
+    evaluate_traces,
+    load_traces,
+    score_traces_file,
+    parse_trace_line,
+)
+
+
+class TestParseTraceLine(unittest.TestCase):
+    """Tests for parse_trace_line."""
+
+    def test_valid_json_line(self):
+        """Parse a valid JSON line."""
+        line = '{"step": 1, "tool": "test"}'
+        result = parse_trace_line(line)
+        self.assertEqual(result, {"step": 1, "tool": "test"})
+
+    def test_empty_line_raises(self):
+        """Empty line raises JSONDecodeError."""
+        line = ""
+        with self.assertRaises(json.JSONDecodeError):
+            parse_trace_line(line)
+
+
+class TestEvaluateTrace(unittest.TestCase):
+    """Tests for evaluate_trace with known traces."""
+
+    def test_empty_trace(self):
+        """Empty trace returns zeroed metrics."""
+        trace = {"steps": []}
+        result = evaluate_trace(trace)
+        self.assertEqual(result["success_rate"], 0.0)
+        self.assertEqual(result["avg_steps"], 0.0)
+        self.assertEqual(result["max_steps"], 0)
+        self.assertEqual(result["duplicate_rate"], 0.0)
+        self.assertEqual(result["latency_score"], 0.0)
+
+    def test_all_success(self):
+        """All steps succeed: success_rate = 1.0."""
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "tool2", "input": "in2", "output": "out2", "status": "success", "answer": "ans2"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        self.assertEqual(result["success_rate"], 1.0)
+        self.assertEqual(result["avg_steps"], 2.0)
+        self.assertEqual(result["max_steps"], 2)
+
+    def test_all_failures(self):
+        """All steps fail: success_rate = 0.0."""
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "failure", "answer": "ans1"},
+                {"step": 2, "tool": "tool2", "input": "in2", "output": "out2", "status": "failure", "answer": "ans2"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        self.assertEqual(result["success_rate"], 0.0)
+        self.assertEqual(result["avg_steps"], 2.0)
+
+    def test_partial_success(self):
+        """Partial success: 1 success, 1 failure = 0.5 rate."""
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "tool2", "input": "in2", "output": "out2", "status": "failure", "answer": "ans2"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        self.assertEqual(result["success_rate"], 0.5)
+        self.assertEqual(result["avg_steps"], 2.0)
+
+    def test_duplicate_input_detection(self):
+        """Repeated (tool, input) pairs detected as duplicates."""
+        # Two steps, same tool+input -> 100% duplicate
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "search", "input": "query", "output": "out1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "search", "input": "query", "output": "out2", "status": "success", "answer": "ans2"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        # Only 1 unique pair out of 2 -> duplicate_rate = 1.0 - 1/2 = 0.5
+        self.assertEqual(result["duplicate_rate"], 0.5)
+        self.assertEqual(result["avg_steps"], 2.0)
+        self.assertEqual(result["max_steps"], 2)
+
+    def test_no_duplicates(self):
+        """All unique (tool, input) pairs: duplicate_rate = 0."""
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "tool1", "input": "in2", "output": "out2", "status": "success", "answer": "ans2"},
+                {"step": 3, "tool": "tool2", "input": "in1", "output": "out3", "status": "success", "answer": "ans3"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        # 3 unique pairs out of 3 -> duplicate_rate = 1.0 - 3/3 = 0.0
+        self.assertEqual(result["duplicate_rate"], 0.0)
+        self.assertEqual(result["avg_steps"], 3.0)
+        self.assertEqual(result["max_steps"], 3)
+
+    def test_latency_score_formula(self):
+        """Latency score: avg_steps * 100 + duplicate_penalty * 50."""
+        # 3 steps, 1 duplicate (3 unique, 4 total -> duplicate_rate = 1/4 = 0.25)
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "tool2", "input": "in2", "output": "out2", "status": "success", "answer": "ans2"},
+                {"step": 3, "tool": "tool3", "input": "in3", "output": "out3", "status": "success", "answer": "ans3"},
+                {"step": 4, "tool": "tool1", "input": "in1", "output": "out4", "status": "success", "answer": "ans4"},
+            ]
+        }
+        result = evaluate_trace(trace)
+        # avg_steps = 4, duplicate_rate = 1 - 3/4 = 0.25
+        # latency_score = 4 * 100 + 0.25 * 50 = 400 + 12.5 = 412.5
+        self.assertEqual(result["avg_steps"], 4.0)
+        self.assertEqual(result["duplicate_rate"], 0.25)
+        self.assertEqual(result["latency_score"], 412.5)
+
+
+class TestEvaluateTraces(unittest.TestCase):
+    """Tests for evaluate_traces (aggregate)."""
+
+    def test_empty_list(self):
+        """Empty list returns zeroed metrics."""
+        result = evaluate_traces([])
+        self.assertEqual(result["success_rate"], 0.0)
+        self.assertEqual(result["avg_steps"], 0.0)
+        self.assertEqual(result["max_steps"], 0)
+        self.assertEqual(result["duplicate_rate"], 0.0)
+        self.assertEqual(result["latency_score"], 0.0)
+        self.assertEqual(result["num_traces"], 0)
+
+    def test_single_trace(self):
+        """Single trace returns same as evaluate_trace."""
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+            ]
+        }
+        trace_result = evaluate_trace(trace)
+        list_result = evaluate_traces([trace])
+        self.assertEqual(list_result["success_rate"], trace_result["success_rate"])
+        self.assertEqual(list_result["avg_steps"], trace_result["avg_steps"])
+        self.assertEqual(list_result["max_steps"], trace_result["max_steps"])
+        self.assertEqual(list_result["duplicate_rate"], trace_result["duplicate_rate"])
+        self.assertEqual(list_result["latency_score"], trace_result["latency_score"])
+        self.assertEqual(list_result["num_traces"], 1)
+
+    def test_aggregation_two_traces(self):
+        """Aggregate over two traces with known metrics."""
+        trace1 = {
+            "steps": [
+                {"step": 1, "tool": "tool1", "input": "in1", "output": "out1", "status": "success", "answer": "ans1"},
+            ]
+        }
+        trace2 = {
+            "steps": [
+                {"step": 1, "tool": "tool2", "input": "in2", "output": "out2", "status": "failure", "answer": "ans2"},
+                {"step": 2, "tool": "tool2", "input": "in2", "output": "out3", "status": "failure", "answer": "ans3"},
+            ]
+        }
+        # trace1: success_rate=1.0, steps=1, duplicate=0.0 (1 unique, 1 total)
+        # trace2: success_rate=0.0, steps=2, duplicate=0.5 (1 unique, 2 total)
+        result = evaluate_traces([trace1, trace2])
+        # avg success = (1.0 + 0.0) / 2 = 0.5
+        # avg steps = (1 + 2) / 2 = 1.5
+        # max steps = 2
+        # avg duplicate = (0.0 + 0.5) / 2 = 0.25
+        # avg latency = (100 + (200 + 25)) / 2 = (100 + 225) / 2 = 162.5
+        self.assertEqual(result["success_rate"], 0.5)
+        self.assertEqual(result["avg_steps"], 1.5)
+        self.assertEqual(result["max_steps"], 2)
+        self.assertEqual(result["duplicate_rate"], 0.25)
+        self.assertEqual(result["latency_score"], 162.5)
+        self.assertEqual(result["num_traces"], 2)
+
+
+class TestFileIO(unittest.TestCase):
+    """Tests for file-based loading and scoring."""
+
+    def setUp(self):
+        """Create a temp JSONL file for testing."""
+        self.temp_dir = tempfile.mkdtemp()
+        self.temp_file = os.path.join(self.temp_dir, "test_traces.jsonl")
+
+    def tearDown(self):
+        """Clean up temp files."""
+        os.remove(self.temp_file)
+        os.rmdir(self.temp_dir)
+
+    def test_load_traces(self):
+        """load_traces reads JSONL correctly."""
+        traces = [
+            {"steps": [{"step": 1, "tool": "t1", "input": "i1", "output": "o1", "status": "success", "answer": "a1"}]},
+            {"steps": [{"step": 1, "tool": "t2", "input": "i2", "output": "o2", "status": "failure", "answer": "a2"}]},
+        ]
+        with open(self.temp_file, "w", encoding="utf-8") as f:
+            for t in traces:
+                f.write(json.dumps(t) + "\n")
+
+        loaded = load_traces(self.temp_file)
+        self.assertEqual(len(loaded), 2)
+        self.assertEqual(loaded[0]["steps"][0]["tool"], "t1")
+        self.assertEqual(loaded[1]["steps"][0]["tool"], "t2")
+
+    def test_score_traces_file(self):
+        """score_traces_file computes metrics from file."""
+        # Create a file with known traces
+        traces = [
+            # Trace 1: 1 step, success, no duplicate
+            {"steps": [{"step": 1, "tool": "search", "input": "q1", "output": "r1", "status": "success", "answer": "a1"}]},
+            # Trace 2: 2 steps, 1 success, 1 duplicate input
+            {"steps": [
+                {"step": 1, "tool": "search", "input": "q2", "output": "r2", "status": "success", "answer": "a2"},
+                {"step": 2, "tool": "search", "input": "q2", "output": "r3", "status": "failure", "answer": "a3"},
+            ]},
+        ]
+        with open(self.temp_file, "w", encoding="utf-8") as f:
+            for t in traces:
+                f.write(json.dumps(t) + "\n")
+
+        result = score_traces_file(self.temp_file)
+        # Traces: 2
+        # Trace1: success_rate=1.0, steps=1, duplicate=0.0, latency=100
+        # Trace2: success_rate=0.5, steps=2, duplicate=0.5, latency=200+25=225
+        # Aggregated: success=0.75, steps=1.5, max=2, duplicate=0.25, latency=162.5
+        self.assertEqual(result["num_traces"], 2)
+        self.assertEqual(result["success_rate"], 0.75)
+        self.assertEqual(result["avg_steps"], 1.5)
+        self.assertEqual(result["max_steps"], 2)
+        self.assertEqual(result["duplicate_rate"], 0.25)
+        self.assertEqual(result["latency_score"], 162.5)
+
+
+class TestHandcraftedScenario(unittest.TestCase):
+    """
+    Handcrafted scenario test with known expected metrics.
+    
+    This test verifies the full evaluation pipeline on a realistic trace.
+    """
+
+    def test_handcrafted_trace(self):
+        """
+        Handcrafted trace: 3 steps, 1 failure, 1 repeated input.
+        
+        Steps:
+        1. search "query" -> success
+        2. search "query" -> success (duplicate)
+        3. finalize "summary" -> failure
+        
+        Expected:
+        - success_rate = 2/3 = 0.666...
+        - avg_steps = 3
+        - max_steps = 3
+        - duplicate_rate = 1 - 2/3 = 1/3 = 0.333...
+        - latency_score = 3 * 100 + (1/3) * 50 = 300 + 16.666... = 316.666...
+        """
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "search", "input": "query", "output": "result1", "status": "success", "answer": "ans1"},
+                {"step": 2, "tool": "search", "input": "query", "output": "result2", "status": "success", "answer": "ans2"},
+                {"step": 3, "tool": "finalize", "input": "summary", "output": "error", "status": "failure", "answer": ""},
+            ]
+        }
+        result = evaluate_trace(trace)
+        
+        # Exact values - use assertAlmostEqual for floating point comparisons
+        self.assertAlmostEqual(result["success_rate"], 2.0 / 3.0, places=10)
+        self.assertEqual(result["avg_steps"], 3.0)
+        self.assertEqual(result["max_steps"], 3)
+        self.assertAlmostEqual(result["duplicate_rate"], 1.0 / 3.0, places=10)
+        self.assertAlmostEqual(result["latency_score"], 300.0 + (1.0 / 3.0) * 50.0, places=10)
+
+
+def suite():
+    """Return a test suite that works with both pytest and unittest."""
+    loader = unittest.TestLoader()
+    suite = unittest.TestSuite()
+    suite.addTests(loader.loadTestsFromTestCase(TestParseTraceLine))
+    suite.addTests(loader.loadTestsFromTestCase(TestEvaluateTrace))
+    suite.addTests(loader.loadTestsFromTestCase(TestEvaluateTraces))
+    suite.addTests(loader.loadTestsFromTestCase(TestFileIO))
+    suite.addTests(loader.loadTestsFromTestCase(TestHandcraftedScenario))
+    return suite
+
+
+if __name__ == "__main__":
+    # Run with: python3 test_agent_trace_scorer.py
+    unittest.main()
