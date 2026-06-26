@@ -37,6 +37,8 @@ def evaluate_trace(trace: dict[str, Any]) -> dict[str, Any]:
         ]
     }
     
+    If the "steps" key is missing, it defaults to an empty list.
+    
     Returns dict with:
         success_rate: float (0.0 - 1.0)
         avg_steps: float

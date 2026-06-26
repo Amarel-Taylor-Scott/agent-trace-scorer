@@ -34,6 +34,12 @@ class TestParseTraceLine(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             parse_trace_line(line)
 
+    def test_malformed_json_raises(self):
+        """Malformed JSON raises JSONDecodeError."""
+        line = "invalid json"
+        with self.assertRaises(json.JSONDecodeError):
+            parse_trace_line(line)
+
 
 class TestEvaluateTrace(unittest.TestCase):
     """Tests for evaluate_trace with known traces."""
@@ -41,6 +47,16 @@ class TestEvaluateTrace(unittest.TestCase):
     def test_empty_trace(self):
         """Empty trace returns zeroed metrics."""
         trace = {"steps": []}
+        result = evaluate_trace(trace)
+        self.assertEqual(result["success_rate"], 0.0)
+        self.assertEqual(result["avg_steps"], 0.0)
+        self.assertEqual(result["max_steps"], 0)
+        self.assertEqual(result["duplicate_rate"], 0.0)
+        self.assertEqual(result["latency_score"], 0.0)
+
+    def test_missing_steps_key(self):
+        """Trace missing 'steps' key returns zeroed metrics."""
+        trace = {}
         result = evaluate_trace(trace)
         self.assertEqual(result["success_rate"], 0.0)
         self.assertEqual(result["avg_steps"], 0.0)
