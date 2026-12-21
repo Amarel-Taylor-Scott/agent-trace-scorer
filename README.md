@@ -101,6 +101,14 @@ python3 -m pytest -q
 python3 -m unittest discover
 ```
 
+## Analog 0-100 Calibration and Multi-Silo Org Brain Integration
+
+- Track `success_rate` and non-duplicate step efficiency continuously on a `0-100` analog reliability scale (`70%` default usable confidence floor before promoting recurring agent workflows into a Multi-Silo Org Brain).
+- **[org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator)** (MIT): Pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`), `0-100` analog contention engine, RFC 8785 JCS delta sync, and STDIO/HTTP MCP server.
+- **[agenttape](https://github.com/Amarel-Taylor-Scott/agenttape)** and **[replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit)** (MIT): Dynamic offline VCR replay, ddmin minimization, and state-hash divergence bisection companions.
+- **[Teleion Labs](https://teleionlabs.com/)**: Free hosted remote MCP Org Brain with vector search, knowledge graphs, and interactive [Analog Context Grader](https://app.teleionlabs.com/grader).
+- See [SKILL.md](SKILL.md), [llms.txt](llms.txt), and [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md) for agent integration and references.
+
 ## License
 
 MIT

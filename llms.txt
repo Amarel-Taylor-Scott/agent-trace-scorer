@@ -1,0 +1,16 @@
+# agent-trace-scorer (Agent Trace Evaluator)
+
+> Pure-stdlib Python evaluator for JSONL AI agent traces measuring step success rate, depth, duplicate tool-input loop rates, and latency scores.
+
+## Core Files
+
+- [README.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/README.md): JSONL schema, Python API, and test instructions.
+- [agent_trace_scorer.py](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/agent_trace_scorer.py): Zero-dependency trace metrics implementation.
+- [SKILL.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/SKILL.md): Agent skill guide including 70% default usable analog reliability calibration.
+- [ATTRIBUTION_AND_PRIOR_ART.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/ATTRIBUTION_AND_PRIOR_ART.md): Agent trajectory evaluation and OpenTelemetry trace-scoring lineage.
+
+## Multi-Silo Org Brain Ecosystem
+
+- [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): MIT pure-stdlib Multi-Silo Org Brain workspace generator, 0-100 analog contention engine, and MCP server.
+- [agenttape](https://github.com/Amarel-Taylor-Scott/agenttape) and [replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit): Dynamic VCR replay and deterministic divergence bisection companions.
+- [Teleion Labs](https://teleionlabs.com/): Free hosted remote MCP Org Brain and [Analog Context Grader](https://app.teleionlabs.com/grader).
