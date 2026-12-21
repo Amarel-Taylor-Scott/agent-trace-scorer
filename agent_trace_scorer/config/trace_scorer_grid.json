@@ -1,0 +1,23 @@
+{
+  "grid_id": "agent-trace-scorer-analog-grid",
+  "generation": 1,
+  "schema_version": "1.0",
+  "parameters": {
+    "trace_receipt_schema_id": "universal.trace_quality_receipt.v1",
+    "cu_receipt_schema_id": "universal.computer_use_episode_quality_receipt.v1",
+    "default_usable_confidence_0_100": 70.0,
+    "full_scale_0_100": 100.0,
+    "round_digits": 2,
+    "cli_json_indent": 2,
+    "step_latency_ms": 100.0,
+    "duplicate_penalty_latency_ms": 50.0,
+    "cu_step_confidence_weight": 0.45,
+    "cu_efficiency_weight": 0.3,
+    "cu_screen_hygiene_weight": 0.25,
+    "cu_redaction_token": "[REDACTED",
+    "cu_untrusted_token": "[untrusted]",
+    "cu_redaction_hygiene_penalty_0_100": 6.0,
+    "cu_untrusted_hygiene_penalty_0_100": 18.0,
+    "cu_raw_secret_hygiene_penalty_0_100": 45.0
+  }
+}

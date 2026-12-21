@@ -1,18 +1,19 @@
-# agent-trace-scorer (Agent Trace Evaluator)
+# agent-trace-scorer (Agent Trace & Computer-Use Episode Scorer)
 
-> Pure-stdlib Python evaluator for JSONL AI agent traces measuring step success rate, depth, duplicate tool-input loop rates, and latency scores calibrated onto a continuous `0-100%` analog confidence scale (`70%` Default Usable Confidence).
+> Pure-stdlib Python evaluator and CLI for JSONL AI agent traces and Computer-Use Set-of-Mark (`SoM`) episodes measuring step reliability, duplicate-action efficiency, and OS-14 screen hygiene on a continuous `0-100%` analog confidence scale (`70%` Default Usable Confidence) with RFC 8785 JCS SHA-256 receipts.
 
 ## Core Files
 
-- [README.md](README.md): JSONL schema, Python API, and test instructions.
-- [agent_trace_scorer.py](agent_trace_scorer.py): Zero-dependency trace metrics implementation (`evaluate_trace`, `evaluate_traces`, `load_traces`, `score_traces_file`).
+- [README.md](README.md): JSONL schema, Python API (`evaluate_trace`, `score_trace_analog`, `score_computer_use_episode`, `verify_score_receipt`), CLI usage, and test instructions.
+- [agent_trace_scorer/config/trace_scorer_grid.json](agent_trace_scorer/config/trace_scorer_grid.json): Declarative settings grid governing weights, hygiene penalties, and `default_usable_confidence_0_100 = 70.0`.
 - [SKILL.md](SKILL.md): Agent skill guide with Python/CLI quickstart and `70%` Default Usable Confidence analog calibration.
-- [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md): Agent trajectory evaluation and OpenTelemetry trace-scoring lineage.
+- [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md): Agent trajectory evaluation, RFC 8785 JCS, and OpenTelemetry trace-scoring lineage.
 - [LICENSE](LICENSE): MIT license.
 
 ## Multi-Silo Analog 0-100 Org Brain Pipeline & Ecosystem
 
-- [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): MIT pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`), `0-100` analog confidence/contention engine, and MCP server.
+- [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): MIT pure-stdlib Multi-Silo Org Brain workspace generator (`v0.11.0`), `0-100` analog confidence/contention engine, Computer-Use screen harvester, and MCP server.
+- [Computer-Use 0-100% Onboarding & Pre-Click Co-Pilot Hub](https://app.teleionlabs.com/computer-use): Zero-API screen harvester recipe builder and Pre-Click `70%` Confidence Co-Pilot.
 - [GitHub Portfolio Org Brain Playground](https://amarel-taylor-scott.github.io/playgrounds/github-portfolio-org-brain/): Interactive browser playground for multi-silo `0-100` analog confidence.
 - [GitHub Multi-Silo Org Brain Example](https://teleionlabs.com/examples/github-org-brain): Reference walkthrough of multi-silo CodeGraph, DocGraph, and agent telemetry fusion.
 - [0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader): Live `0-100%` analog confidence and epistemic contention grader (`70%` Default Usable Confidence).

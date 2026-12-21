@@ -1,111 +1,62 @@
-# Agent Trace Evaluator
+# Agent Trace Evaluator (`agent-trace-scorer`)
 
-A self-contained, dependency-free Python tool to evaluate agent traces in JSONL format.
+A self-contained, dependency-free Python library and CLI to evaluate **JSONL agent tool-call traces** and **Computer-Use Set-of-Mark (`SoM`) action episodes** on a continuous `0-100%` analog quality and screen-hygiene scale (`70%` Default Usable Confidence) with tamper-evident RFC 8785 JCS SHA-256 receipts.
 
-## What it does
+## What It Computes
 
-Given a JSONL file where each line represents an agent trace with a `steps` array, this tool computes:
-
-- **Success rate**: Fraction of steps with `status: "success"`
-- **Average/max steps**: Number of steps per trace
-- **Duplicate tool-input rate**: Fraction of steps that repeat the same (tool, input) combination
-- **Latency score**: Simulated performance metric (lower is better)
-
-## Requirements
-
-- Python 3.7+
-- No third-party dependencies (standard library only)
+- **JSONL Tool-Call Traces (`evaluate_trace`, `evaluate_traces`, `score_trace_analog`)**:
+  - **Success rate**: Fraction of steps with `status: "success"`
+  - **Average/max steps**: Number of steps per trace
+  - **Duplicate tool-input rate**: Fraction of steps repeating the same `(tool, input)` pair
+  - **Continuous `0-100` Quality Receipt (`universal.trace_quality_receipt.v1`)**: `quality_confidence_0_100 = 100 * success_rate * (1 - duplicate_rate)` anchored at `70.0` default usable floor and sealed with `receipt_sha256`.
+- **Computer-Use Set-of-Mark (`SoM`) Episodes (`score_computer_use_episode`, `v0.2.0`)**:
+  - Blends `mean_step_confidence_0_100`, `efficiency_score_0_100` (non-duplicate `(verb, som_mark_id, url)` navigation efficiency), and `screen_hygiene_0_100` (auditing unredacted secret leaks, OS-14 `[REDACTED...]` events, and `[untrusted]` prompt-injection markers) via [agent_trace_scorer/config/trace_scorer_grid.json](agent_trace_scorer/config/trace_scorer_grid.json) (`universal.computer_use_episode_quality_receipt.v1`).
 
 ## Installation
 
-No installation required. Just ensure you have Python 3.7+ installed.
+```bash
+python3 -m pip install --no-deps --no-build-isolation .
+```
 
 ## Usage
 
 ### From Python
 
 ```python
-from agent_trace_scorer import score_traces_file, evaluate_trace, load_traces
+from agent_trace_scorer import (
+    score_traces_file,
+    evaluate_trace,
+    score_trace_analog,
+    score_computer_use_episode,
+    verify_score_receipt,
+)
 
-# Score from a file
 results = score_traces_file("traces.jsonl")
-print(f"Success rate: {results['success_rate']:.2%}")
-print(f"Average steps: {results['avg_steps']:.1f}")
-print(f"Max steps: {results['max_steps']}")
-print(f"Duplicate rate: {results['duplicate_rate']:.2%}")
-print(f"Latency score: {results['latency_score']:.1f}")
+receipt = score_trace_analog({"steps": [{"step": 1, "tool": "search", "input": "q", "status": "success"}]})
+assert receipt["quality_confidence_0_100"] == 100.0
+assert verify_score_receipt(receipt) is True
 
-# Evaluate a single trace (as dict)
-trace = {
-    "steps": [
-        {"step": 1, "tool": "search", "input": "query", "output": "result", "status": "success", "answer": "found"},
-        {"step": 2, "tool": "search", "input": "query", "output": "result", "status": "success", "answer": "found"},
-        {"step": 3, "tool": "finalize", "input": "summary", "output": "done", "status": "failure", "answer": "none"},
-    ]
-}
-metrics = evaluate_trace(trace)
-print(metrics)
+cu_receipt = score_computer_use_episode("cu_episode.jsonl", usable_floor_0_100=70.0)
+assert verify_score_receipt(cu_receipt) is True
 ```
 
-### From command line
+### From Command Line
 
 ```bash
-# Compile check (ensures syntax is valid)
-python3 -m py_compile agent_trace_scorer.py
+agent-trace-scorer traces.jsonl --usable-floor 70
+agent-trace-scorer cu_episode.jsonl --computer-use --usable-floor 70
 
 # Run tests
-python3 -m pytest -q
-# or
-python3 -m unittest discover
-```
-
-## Input format
-
-Each line in the JSONL file should be a JSON object with a `steps` array:
-
-```json
-{
-    "steps": [
-        {
-            "step": 1,
-            "tool": "search",
-            "input": "user query",
-            "output": "search results",
-            "status": "success",
-            "answer": "answer 1"
-        },
-        {
-            "step": 2,
-            "tool": "finalize",
-            "input": "summary",
-            "output": "final output",
-            "status": "success",
-            "answer": "final answer"
-        }
-    ]
-}
-```
-
-## Testing
-
-The project includes handcrafted test traces with known metrics. Tests verify:
-
-1. Basic evaluation of traces with known success rates
-2. Duplicate detection for repeated (tool, input) pairs
-3. Edge cases (empty traces, all failures)
-4. Consistency across pytest and unittest runners
-
-Run tests with:
-```bash
 python3 -m pytest -q
 python3 -m unittest discover
 ```
 
 ## Multi-Silo Analog 0-100 Org Brain Pipeline & Ecosystem
 
-- **Continuous `0-100%` Analog Confidence Calibration (`70%` Default Usable Confidence)**: Map trace `success_rate` and non-duplicate execution efficiency (`1 - duplicate_rate`) onto a continuous `0-100%` (`0-100`) Analog Confidence and Signal Strength scale centered on **`70%` (`70/100`) Default Usable Confidence** when promoting recurring agent trajectories into a Multi-Silo Org Brain. Traces below `70%` remain retained in the analog manifold with their exact `0-100` score and failure/loop diagnostics rather than being discarded by binary pass/fail gates.
-- **[org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator)** (MIT): Pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`) with continuous `0-100` Analog Confidence, Signal Strength, and Epistemic Contention calibration, bidirectional Markdown/Obsidian sync, and zero-dependency STDIO + Streamable HTTP `/mcp/v1` MCP server.
-- **[agenttape](https://github.com/Amarel-Taylor-Scott/agenttape)** and **[replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit)** (MIT): Dynamic offline VCR replay, `ddmin` minimization, and state-hash divergence bisection companions.
+- **Continuous `0-100%` Analog Confidence Calibration (`70%` Default Usable Confidence)**: Map trace `success_rate`, Computer-Use screen hygiene, and non-duplicate execution efficiency onto a continuous `0-100%` (`0-100`) Analog Confidence scale centered on **`70%` (`70/100`) Default Usable Confidence** when promoting recurring agent trajectories into a Multi-Silo Org Brain. Traces below `70%` remain retained in `retained_subfloor_manifold` with their exact `0-100` score and diagnostics.
+- **[org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator)** (MIT): Pure-stdlib Multi-Silo Org Brain workspace generator (`v0.11.0`) with continuous `0-100` Analog Confidence, Zero-API Computer-Use screen harvesting, and STDIO + Streamable HTTP `/mcp/v1` MCP server.
+- **[agenttape](https://github.com/Amarel-Taylor-Scott/agenttape)** and **[replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit)** (MIT): Dynamic offline VCR replay, Set-of-Mark episode recording, `ddmin` minimization, and JCS tape divergence bisection companions.
+- **[Computer-Use 0-100% Onboarding & Pre-Click Co-Pilot Hub](https://app.teleionlabs.com/computer-use)**: Zero-API screen harvester recipe builder and Pre-Click `70%` Confidence Co-Pilot.
 - **[GitHub Portfolio Org Brain Playground](https://amarel-taylor-scott.github.io/playgrounds/github-portfolio-org-brain/)**: Interactive browser playground exploring multi-silo `0-100` analog confidence and contention across open-source repositories.
 - **[GitHub Multi-Silo Org Brain Example](https://teleionlabs.com/examples/github-org-brain)**: Reference walkthrough of CodeGraph, DocGraph, and agent telemetry fused into an analog `0-100` Org Brain.
 - **[0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader)**: Live grader scoring context, trajectory evidence, and cross-silo epistemic contention on a continuous `0-100%` scale (`70%` Default Usable Confidence).

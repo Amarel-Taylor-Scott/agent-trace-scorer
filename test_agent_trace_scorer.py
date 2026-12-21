@@ -11,11 +11,16 @@ import tempfile
 import unittest
 
 from agent_trace_scorer import (
+    canonical_jcs_bytes,
+    cli,
     evaluate_trace,
     evaluate_traces,
     load_traces,
-    score_traces_file,
     parse_trace_line,
+    score_computer_use_episode,
+    score_trace_analog,
+    score_traces_file,
+    verify_score_receipt,
 )
 
 
@@ -360,6 +365,93 @@ class TestDocsAndAnalogHygiene(unittest.TestCase):
             self.assertIsNone(pattern.search(text), f"Disallowed binary phrase in {name}")
 
 
+class TestComputerUseAndAstGates(unittest.TestCase):
+    """Verify Computer-Use Set-of-Mark episode scoring, JCS receipts, CLI, and Rule-01 AST gate."""
+
+    def test_score_trace_analog_and_jcs_receipt(self):
+        trace = {
+            "steps": [
+                {"step": 1, "tool": "search", "input": "q1", "output": "r1", "status": "success", "answer": "a1"},
+                {"step": 2, "tool": "fetch", "input": "u1", "output": "r2", "status": "success", "answer": "a2"},
+            ]
+        }
+        receipt = score_trace_analog(trace)
+        self.assertEqual(receipt["usable_floor_0_100"], 70.0)
+        self.assertEqual(receipt["quality_confidence_0_100"], 100.0)
+        self.assertTrue(receipt["usable_at_floor"])
+        self.assertEqual(receipt["manifold_band"], "usable_primary")
+        self.assertTrue(verify_score_receipt(receipt))
+
+        tampered = dict(receipt, quality_confidence_0_100=10.0)
+        self.assertFalse(verify_score_receipt(tampered))
+
+    def test_computer_use_episode_clean_vs_secret_leak_and_handoff(self):
+        cu_url = "https://teleionlabs.com/computer-use"
+        clean_ep = [
+            {"seq": 0, "verb": "navigate", "som_mark_id": None, "url": cu_url, "step_confidence_0_100": 95.0},
+            {"seq": 1, "verb": "click", "som_mark_id": 3, "url": cu_url, "target_label": "Pre-Click Check", "step_confidence_0_100": 89.0},
+        ]
+        clean_r = score_computer_use_episode(clean_ep)
+        self.assertTrue(clean_r["usable_at_floor"])
+        self.assertEqual(clean_r["screen_hygiene_0_100"], 100.0)
+        self.assertEqual(clean_r["manifold_band"], "usable_primary")
+        self.assertTrue(verify_score_receipt(clean_r))
+
+        leaked_ep = [
+            {"seq": 0, "verb": "type", "som_mark_id": 4, "url": "https://example.com", "args": {"text": "sk-liveSecretKey123456789"}, "step_confidence_0_100": 90.0},
+        ]
+        leak_r = score_computer_use_episode(leaked_ep)
+        self.assertEqual(leak_r["unredacted_secret_leak_count"], 1)
+        self.assertFalse(leak_r["usable_at_floor"])
+        self.assertLess(leak_r["quality_confidence_0_100"], 70.0)
+        self.assertEqual(leak_r["manifold_band"], "retained_subfloor_manifold")
+
+        handoff_ep = [
+            {"seq": 0, "verb": "halt_handoff", "som_mark_id": None, "handoff_state": "human_handoff_required", "step_confidence_0_100": 92.0},
+        ]
+        ho_r = score_computer_use_episode(handoff_ep)
+        self.assertEqual(ho_r["handoff_step_count"], 1)
+        self.assertFalse(ho_r["usable_at_floor"])
+        self.assertEqual(ho_r["manifold_band"], "human_handoff_required")
+
+    def test_cli_computer_use_and_jcs_negative_zero(self):
+        import contextlib
+        import io
+
+        self.assertEqual(canonical_jcs_bytes({"z": -0.0, "a": 1}).decode("utf-8"), '{"a":1,"z":0}')
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as tmp:
+            tmp.write(json.dumps({"seq": 0, "verb": "navigate", "som_mark_id": None, "url": "https://teleionlabs.com/", "step_confidence_0_100": 93.0}) + "\n")
+            tmp_path = tmp.name
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cli.main([tmp_path, "--computer-use", "--usable-floor", "70"])
+            self.assertEqual(rc, 0)
+            parsed = json.loads(buf.getvalue())
+            self.assertTrue(verify_score_receipt(parsed))
+        finally:
+            os.remove(tmp_path)
+
+    def test_zero_hardcoded_magic_literals_ast_gate(self):
+        import ast
+        import pathlib
+
+        allowed = {0, 1, -1, 0.0, 1.0}
+        pkg_dir = pathlib.Path(__file__).resolve().parent / "agent_trace_scorer"
+        violations = []
+        for py_file in sorted(pkg_dir.glob("*.py")):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+                    if node.value not in allowed:
+                        violations.append((py_file.name, node.lineno, node.value))
+                elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+                    if isinstance(node.operand, ast.Constant) and isinstance(node.operand.value, (int, float)):
+                        if -node.operand.value not in allowed:
+                            violations.append((py_file.name, node.lineno, -node.operand.value))
+        self.assertEqual(violations, [])
+
+
 def suite():
     """Return a test suite that works with both pytest and unittest."""
     loader = unittest.TestLoader()
@@ -370,6 +462,7 @@ def suite():
     suite.addTests(loader.loadTestsFromTestCase(TestFileIO))
     suite.addTests(loader.loadTestsFromTestCase(TestHandcraftedScenario))
     suite.addTests(loader.loadTestsFromTestCase(TestDocsAndAnalogHygiene))
+    suite.addTests(loader.loadTestsFromTestCase(TestComputerUseAndAstGates))
     return suite
 
 
