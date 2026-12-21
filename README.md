@@ -101,12 +101,15 @@ python3 -m pytest -q
 python3 -m unittest discover
 ```
 
-## Analog 0-100 Calibration and Multi-Silo Org Brain Integration
+## Multi-Silo Analog 0-100 Org Brain Pipeline & Ecosystem
 
-- Track `success_rate` and non-duplicate step efficiency continuously on a `0-100` analog reliability scale (`70%` default usable confidence floor before promoting recurring agent workflows into a Multi-Silo Org Brain).
-- **[org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator)** (MIT): Pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`), `0-100` analog contention engine, RFC 8785 JCS delta sync, and STDIO/HTTP MCP server.
-- **[agenttape](https://github.com/Amarel-Taylor-Scott/agenttape)** and **[replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit)** (MIT): Dynamic offline VCR replay, ddmin minimization, and state-hash divergence bisection companions.
-- **[Teleion Labs](https://teleionlabs.com/)**: Free hosted remote MCP Org Brain with vector search, knowledge graphs, and interactive [Analog Context Grader](https://app.teleionlabs.com/grader).
+- **Continuous `0-100%` Analog Confidence Calibration (`70%` Default Usable Confidence)**: Map trace `success_rate` and non-duplicate execution efficiency (`1 - duplicate_rate`) onto a continuous `0-100%` (`0-100`) Analog Confidence and Signal Strength scale centered on **`70%` (`70/100`) Default Usable Confidence** when promoting recurring agent trajectories into a Multi-Silo Org Brain. Traces below `70%` remain retained in the analog manifold with their exact `0-100` score and failure/loop diagnostics rather than being discarded by binary pass/fail gates.
+- **[org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator)** (MIT): Pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`) with continuous `0-100` Analog Confidence, Signal Strength, and Epistemic Contention calibration, bidirectional Markdown/Obsidian sync, and zero-dependency STDIO + Streamable HTTP `/mcp/v1` MCP server.
+- **[agenttape](https://github.com/Amarel-Taylor-Scott/agenttape)** and **[replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit)** (MIT): Dynamic offline VCR replay, `ddmin` minimization, and state-hash divergence bisection companions.
+- **[GitHub Portfolio Org Brain Playground](https://amarel-taylor-scott.github.io/playgrounds/github-portfolio-org-brain/)**: Interactive browser playground exploring multi-silo `0-100` analog confidence and contention across open-source repositories.
+- **[GitHub Multi-Silo Org Brain Example](https://teleionlabs.com/examples/github-org-brain)**: Reference walkthrough of CodeGraph, DocGraph, and agent telemetry fused into an analog `0-100` Org Brain.
+- **[0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader)**: Live grader scoring context, trajectory evidence, and cross-silo epistemic contention on a continuous `0-100%` scale (`70%` Default Usable Confidence).
+- **[Teleion Labs Hosted Multi-Silo Org Brain Pricing & Plans](https://teleionlabs.com/pricing)**: Managed remote MCP Org Brain tiers with vector search, hybrid knowledge graphs, and team workspaces.
 - See [SKILL.md](SKILL.md), [llms.txt](llms.txt), and [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md) for agent integration and references.
 
 ## License

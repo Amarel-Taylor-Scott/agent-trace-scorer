@@ -1,16 +1,19 @@
 # agent-trace-scorer (Agent Trace Evaluator)
 
-> Pure-stdlib Python evaluator for JSONL AI agent traces measuring step success rate, depth, duplicate tool-input loop rates, and latency scores.
+> Pure-stdlib Python evaluator for JSONL AI agent traces measuring step success rate, depth, duplicate tool-input loop rates, and latency scores calibrated onto a continuous `0-100%` analog confidence scale (`70%` Default Usable Confidence).
 
 ## Core Files
 
-- [README.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/README.md): JSONL schema, Python API, and test instructions.
-- [agent_trace_scorer.py](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/agent_trace_scorer.py): Zero-dependency trace metrics implementation.
-- [SKILL.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/SKILL.md): Agent skill guide including 70% default usable analog reliability calibration.
-- [ATTRIBUTION_AND_PRIOR_ART.md](https://github.com/Amarel-Taylor-Scott/agent-trace-scorer/blob/main/ATTRIBUTION_AND_PRIOR_ART.md): Agent trajectory evaluation and OpenTelemetry trace-scoring lineage.
+- [README.md](README.md): JSONL schema, Python API, and test instructions.
+- [agent_trace_scorer.py](agent_trace_scorer.py): Zero-dependency trace metrics implementation (`evaluate_trace`, `evaluate_traces`, `load_traces`, `score_traces_file`).
+- [SKILL.md](SKILL.md): Agent skill guide with Python/CLI quickstart and `70%` Default Usable Confidence analog calibration.
+- [ATTRIBUTION_AND_PRIOR_ART.md](ATTRIBUTION_AND_PRIOR_ART.md): Agent trajectory evaluation and OpenTelemetry trace-scoring lineage.
+- [LICENSE](LICENSE): MIT license.
 
-## Multi-Silo Org Brain Ecosystem
+## Multi-Silo Analog 0-100 Org Brain Pipeline & Ecosystem
 
-- [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): MIT pure-stdlib Multi-Silo Org Brain workspace generator, 0-100 analog contention engine, and MCP server.
-- [agenttape](https://github.com/Amarel-Taylor-Scott/agenttape) and [replay-diff-kit](https://github.com/Amarel-Taylor-Scott/replay-diff-kit): Dynamic VCR replay and deterministic divergence bisection companions.
-- [Teleion Labs](https://teleionlabs.com/): Free hosted remote MCP Org Brain and [Analog Context Grader](https://app.teleionlabs.com/grader).
+- [org-brain-generator](https://github.com/Amarel-Taylor-Scott/org-brain-generator): MIT pure-stdlib Multi-Silo Org Brain workspace generator (`v0.8.0`), `0-100` analog confidence/contention engine, and MCP server.
+- [GitHub Portfolio Org Brain Playground](https://amarel-taylor-scott.github.io/playgrounds/github-portfolio-org-brain/): Interactive browser playground for multi-silo `0-100` analog confidence.
+- [GitHub Multi-Silo Org Brain Example](https://teleionlabs.com/examples/github-org-brain): Reference walkthrough of multi-silo CodeGraph, DocGraph, and agent telemetry fusion.
+- [0-100 Analog Confidence & Contention Grader](https://teleionlabs.com/grader): Live `0-100%` analog confidence and epistemic contention grader (`70%` Default Usable Confidence).
+- [Teleion Labs Pricing & Plans](https://teleionlabs.com/pricing): Hosted remote MCP Multi-Silo Org Brain plans.
