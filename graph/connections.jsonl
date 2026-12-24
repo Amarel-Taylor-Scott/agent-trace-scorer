@@ -1,0 +1,13 @@
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer", "to": "github:Amarel-Taylor-Scott/agenttape", "kind": "related_to", "strength": 90, "how": "a link on the front page"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer", "to": "github:Amarel-Taylor-Scott/org-brain-generator", "kind": "related_to", "strength": 90, "how": "a link on the front page"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer", "to": "github:Amarel-Taylor-Scott/replay-diff-kit", "kind": "related_to", "strength": 90, "how": "a link on the front page"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/README.md#multi-silo-analog-0-100-org-brain-pipeline--ecosystem", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/README.md#what-it-computes", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/SKILL.md", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer/__init__.py", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer/cli.py", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer/computer_use_scorer.py", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer/config/trace_scorer_grid.json", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/agent_trace_scorer/core.py", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
+{"from": "github:Amarel-Taylor-Scott/agent-trace-scorer/test_agent_trace_scorer.py", "to": "github:Amarel-Taylor-Scott/agent-trace-scorer", "kind": "belongs_to", "strength": 100, "how": "its place in the repository"}
